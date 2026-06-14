@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인류의 교통 발전사 퍼즐 게임</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* 퍼즐 조각 창고 */
+        .piece-pool {
+            background: var(--card-bg);
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            padding: 15px;
+            width: 380px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            align-content: flex-start;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            min-height: 550px;
+        }
+
+        /* 퍼즐 보드 (3x5 그리드 구조로 확장) */
+        .puzzle-board {
+            display: grid;
+            grid-template-columns: 80px repeat(5, 140px);
+            grid-template-rows: repeat(3, 140px);
+            gap: 8px;
+            background: #e0e0e0;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        /* 카테고리 라벨 */
+        .category-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .cat-air { background-color: #5ba4e5; }
+        .cat-land { background-color: #76b852; }
+        .cat-sea { background-color: #4b6cb7; }
+
+        /* 퍼즐 슬롯 */
+        .puzzle-slot {
+            background: #f9f9f9;
+            border: 2px dashed #bbb;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 텍스트 퍼즐 조각 */
+        .puzzle-piece {
+            width: 100%;
+            height: 100%;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            cursor: grab;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+            box-sizing: border-box;
+            user-select: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            z-index: 10;
+            text-align: center;
+        }
+        .puzzle-piece:active { 
+            cursor: grabbing; 
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        /* 창고 안에서의 조각 크기 */
+        .piece-pool .puzzle-piece {
+            width: 115px;
+            height: 115px;
+        }
+
+        /* 조각 내부 텍스트 스타일 */
+        .piece-title {
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: var(--primary-color);
+            margin-bottom: 6px;
+        }
+        .piece-desc {
+            font-size: 0.7rem;
+            color: #444;
+            line-height: 1.3;
+            word-break: keep-all;
+        }
+
+        /* 상태별 효과 */
+        .puzzle-slot.correct {
+            border: 2px solid #4ade80;
+            background-color: #f0fdf4;
+        }
+
+        #win-message {
+            display: none;
+            margin-top: 20px;
+            padding: 15px 30px;
+            background-color: #4ade80;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            animation: bounce 0.5s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>인류의 교통 발전사 텍스트 퍼즐 (5단계)</h1>
+    <p class="description">오른쪽의 설명 조각을 읽고, 왼쪽 보드의 알맞은 분류와 시대적 순서에 맞게 배치해 보세요!</p>
+
+    <div class="game-container">
+        <div class="puzzle-board" id="board">
+            <div class="category-label cat-air">항공<br>우주</div>
+            <div class="puzzle-slot" data-category="air" data-step="1"></div>
+            <div class="puzzle-slot" data-category="air" data-step="2"></div>
+            <div class="puzzle-slot" data-category="air" data-step="3"></div>
+            <div class="puzzle-slot" data-category="air" data-step="4"></div>
+            <div class="puzzle-slot" data-category="air" data-step="5"></div>
+
+            <div class="category-label cat-land">육상</div>
+            <div class="puzzle-slot" data-category="land" data-step="1"></div>
+            <div class="puzzle-slot" data-category="land" data-step="2"></div>
+            <div class="puzzle-slot" data-category="land" data-step="3"></div>
+            <div class="puzzle-slot" data-category="land" data-step="4"></div>
+            <div class="puzzle-slot" data-category="land" data-step="5"></div>
+
+            <div class="category-label cat-sea">해상</div>
+            <div class="puzzle-slot" data-category="sea" data-step="1"></div>
+            <div class="puzzle-slot" data-category="sea" data-step="2"></div>
+            <div class="puzzle-slot" data-category="sea" data-step="3"></div>
+            <div class="puzzle-slot" data-category="sea" data-step="4"></div>
+            <div class="puzzle-slot" data-category="sea" data-step="5"></div>
+        </div>
+
+        <div class="piece-pool" id="piece-pool"></div>
+    </div>
+
+    <div id="win-message">🎉 축하합니다! 모든 설명을 올바른 위치에 맞추셨습니다! 🎉</div>
+
+    <script>
+        // 5단계로 세분화된 퍼즐 데이터 (수레, 통나무배, 글라이더 추가)
+        const puzzleData = [
+            { id: "air1", category: "air", step: 1, title: "열기구", desc: "공기의 가벼운 성질을 이용해 최초로 하늘을 날았습니다." },
+            { id: "air2", category: "air", step: 2, title: "글라이더", desc: "바람과 양력을 이용해 동력 없이 하늘을 활공하는 기구입니다." },
+            { id: "air3", category: "air", step: 3, title: "동력 비행기", desc: "라이트 형제가 발명한 최초의 엔진 장착 비행기입니다." },
+            { id: "air4", category: "air", step: 4, title: "여객기", desc: "강력한 제트 엔진을 이용해 먼 거리를 빠르게 이동합니다." },
+            { id: "air5", category: "air", step: 5, title: "우주선", desc: "지구를 벗어나 우주 공간을 탐사하기 위해 만들어졌습니다." },
+            
+            { id: "land1", category: "land", step: 1, title: "수레", desc: "바퀴를 발명하여 사람이나 가축의 힘으로 짐을 날랐습니다." },
+            { id: "land2", category: "land", step: 2, title: "마차", desc: "말의 힘을 빌려 본격적으로 사람과 짐을 이동시켰습니다." },
+            { id: "land3", category: "land", step: 3, title: "가솔린차", desc: "내연기관을 장착한 최초의 현대적인 자동차 형태입니다." },
+            { id: "land4", category: "land", step: 4, title: "전동차", desc: "전기의 힘을 동력으로 삼아 매연 없이 선로를 달립니다." },
+            { id: "land5", category: "land", step: 5, title: "자기부상열차", desc: "자석의 반발력을 이용해 선로 위를 떠서 초고속으로 달립니다." },
+
+            { id: "sea1", category: "sea", step: 1, title: "통나무배", desc: "나무의 속을 파내어 만든 인류 최초의 배 형태입니다." },
+            { id: "sea2", category: "sea", step: 2, title: "범선", desc: "돛을 달아 바람의 힘을 이용해 물 위를 이동했습니다." },
+            { id: "sea3", category: "sea", step: 3, title: "증기선", desc: "증기 기관을 이용해 바람에 구애받지 않고 항해했습니다." },
+            { id: "sea4", category: "sea", step: 4, title: "디젤선", desc: "효율 좋은 디젤 엔진으로 대형 화물을 실어 나릅니다." },
+            { id: "sea5", category: "sea", step: 5, title: "원자력선", desc: "원자력 에너지를 사용해 오랫동안 연료 보충 없이 항해합니다." }
+        ];
+
+        const pool = document.getElementById('piece-pool');
+        const slots = document.querySelectorAll('.puzzle-slot');
+        const winMessage = document.getElementById('win-message');
+
+        const shuffledData = [...puzzleData].sort(() => Math.random() - 0.5);
+
+        shuffledData.forEach(data => {
+            const piece = document.createElement('div');
+            piece.className = 'puzzle-piece';
+            piece.draggable = true;
+            piece.id = data.id;
+            piece.setAttribute('data-category', data.category);
+            piece.setAttribute('data-step', data.step);
+            
+            piece.innerHTML = `
+                <div class="piece-title">${data.title}</div>
+                <div class="piece-desc">${data.desc}</div>
+            `;
+            
+            piece.addEventListener('dragstart', dragStart);
+            pool.appendChild(piece);
+        });
+
+        slots.forEach(slot => {
+            slot.addEventListener('dragover', dragOver);
+            slot.addEventListener('drop', dropPiece);
+        });
+
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id);
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+        }
+
+        function dropPiece(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain');
+            const piece = document.getElementById(id);
+            const slot = e.target.closest('.puzzle-slot');
+
+            if (!piece) return;
+
+            if (slot.children.length > 0) {
+                pool.appendChild(slot.children[0]);
+            }
+
+            slot.appendChild(piece);
+
+            const pieceCat = piece.getAttribute('data-category');
+            const pieceStep = piece.getAttribute('data-step');
+            const slotCat = slot.getAttribute('data-category');
+            const slotStep = slot.getAttribute('data-step');
+
+            if (pieceCat === slotCat && pieceStep === slotStep) {
+                slot.classList.add('correct');
+            } else {
+                slot.classList.remove('correct');
+            }
+
+            checkWinCondition();
+        }
+
+        function checkWinCondition() {
+            const correctSlots = document.querySelectorAll('.puzzle-slot.correct');
+            if (correctSlots.length === puzzleData.length) {
+                winMessage.style.display = 'block';
+            } else {
+                winMessage.style.display = 'none';
+            }
+        }
+
+        pool.addEventListener('dragover', dragOver);
+        pool.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain');
+            const piece = document.getElementById(id);
+            if (piece && (e.target === pool || e.target.closest('.piece-pool'))) {
+                if (piece.parentElement.classList.contains('puzzle-slot')) {
+                    piece.parentElement.classList.remove('correct');
+                }
+                pool.appendChild(piece);
+                checkWinCondition();
+            }
+        });
+    </script>
+</body>
+</html>
